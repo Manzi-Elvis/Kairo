@@ -34,6 +34,8 @@ pub struct Diagnostic {
     /// Short text shown next to the underline.
     pub label: Option<String>,
     pub help: Option<String>,
+    /// Underline this many characters instead of the rest of the line.
+    pub len: Option<usize>,
 }
 
 impl Diagnostic {
@@ -46,7 +48,7 @@ impl Diagnostic {
     }
 
     fn new(severity: Severity, message: impl Into<String>) -> Self {
-        Self { severity, message: message.into(), location: None, label: None, help: None }
+                Self { severity, message: message.into(), location: None, label: None, help: None, len: None }
     }
 
     pub fn at(mut self, file: impl Into<String>, line: usize, column: usize) -> Self {
@@ -61,6 +63,11 @@ impl Diagnostic {
 
     pub fn with_help(mut self, help: impl Into<String>) -> Self {
         self.help = Some(help.into());
+        self
+    }
+
+    pub fn with_len(mut self, len: usize) -> Self {
+        self.len = Some(len);
         self
     }
 }
@@ -96,7 +103,8 @@ pub fn render(d: &Diagnostic, source: Option<&str>) -> String {
             let start = expand_tabs(&before).chars().count();
             let shown = expand_tabs(text);
             let shown = shown.trim_end();
-            let len = shown.chars().count().saturating_sub(start).max(1);
+            let rest = shown.chars().count().saturating_sub(start).max(1);
+            let len = d.len.unwrap_or(rest).max(1);
 
             out.push_str(&format!("\n{pad} |"));
             out.push_str(&format!("\n{} | {}", loc.line, shown));
@@ -223,5 +231,14 @@ mod tests {
     fn out_of_range_line_has_no_snippet() {
         let d = Diagnostic::error("x").at("f", 99, 1);
         assert_eq!(render(&d, Some("a\nb\n")), lines(&["error: x", "  --> f:99:1"]));
+    }
+
+    #[test]
+    fn explicit_length_limits_the_underline() {
+        let d = Diagnostic::error("bad").at("f.kairo", 1, 3).with_len(2);
+        assert_eq!(
+            render(&d, Some("ab cdef\n")),
+            lines(&["error: bad", " --> f.kairo:1:3", "  |", "1 | ab cdef", "  |   ^^"])
+        );
     }
 }
