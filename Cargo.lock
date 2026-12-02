@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "kairo-ast",
  "kairo-codegen",
+ "kairo-diagnostics",
  "kairo-hir",
  "kairo-interpreter",
  "kairo-lexer",
@@ -34,6 +35,10 @@ dependencies = [
  "kairo-lexer",
  "kairo-parser",
 ]
+
+[[package]]
+name = "kairo-diagnostics"
+version = "0.1.0"
 
 [[package]]
 name = "kairo-hir"

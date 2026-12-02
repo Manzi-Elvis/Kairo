@@ -116,6 +116,9 @@ pub enum Stmt {
     ForRange { var: String, start: Expr, end: Expr, body: Vec<Stmt> },
     /// `for <var> in <array> { ... }`
     ForEach { var: String, iterable: Expr, body: Vec<Stmt> },
+    /// A statement with its source location. Only produced by
+    /// `Parser::with_locations`, and only used for error messages.
+    Located { file: String, line: usize, column: usize, stmt: Box<Stmt> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

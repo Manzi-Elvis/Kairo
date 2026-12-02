@@ -26,6 +26,7 @@ pub struct Parser {
     /// the allowance back on inside any bracketed context (parens,
     /// call args, struct-literal field values) where it's unambiguous.
     allow_struct_literal: bool,
+    locate_file: Option<String>,
 }
 
 impl Parser {
@@ -34,7 +35,15 @@ impl Parser {
             tokens,
             pos: 0,
             allow_struct_literal: true,
+            locate_file: None,
         }
+    }
+
+    /// Wrap every statement in `Stmt::Located`, tagged with `file`
+    /// (the module name), so later stages can report positions.
+    pub fn with_locations(mut self, file: impl Into<String>) -> Self {
+        self.locate_file = Some(file.into());
+        self
     }
 
     pub fn parse_program(mut self) -> Result<Program, ParseError> {
@@ -207,6 +216,20 @@ impl Parser {
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let span = self.peek().span;
+        let stmt = self.parse_stmt_inner()?;
+        match &self.locate_file {
+            Some(file) => Ok(Stmt::Located {
+                file: file.clone(),
+                line: span.line,
+                column: span.column,
+                stmt: Box::new(stmt),
+            }),
+            None => Ok(stmt),
+        }
+    }
+
+    fn parse_stmt_inner(&mut self) -> Result<Stmt, ParseError> {
         if self.check(&TokenKind::If) {
             return self.parse_if_stmt();
         }
@@ -330,7 +353,7 @@ impl Parser {
             self.advance();
             if self.check(&TokenKind::If) {
                 // `else if` is sugar for `else { if ... }`
-                Some(vec![self.parse_if_stmt()?])
+                Some(vec![self.parse_stmt()?])
             } else {
                 self.expect(&TokenKind::LBrace, "{")?;
                 let stmts = self.parse_block_stmts()?;
@@ -1453,5 +1476,19 @@ mod tests {
                 right: Box::new(Expr::FloatLiteral("2.0".to_string())),
             }
         );
+    }
+
+    #[test]
+    fn locations_are_opt_in() {
+        let tokens = Lexer::new("fn main() {\n    x := 1\n}").tokenize().unwrap();
+        let plain = Parser::new(tokens.clone()).parse_program().unwrap();
+        assert!(matches!(plain.functions[0].body[0], Stmt::VariableDecl { .. }));
+
+        let located = Parser::new(tokens).with_locations("m").parse_program().unwrap();
+        let Stmt::Located { file, line, column, stmt } = &located.functions[0].body[0] else {
+            panic!("expected Located");
+        };
+        assert_eq!((file.as_str(), *line, *column), ("m", 2, 5));
+        assert!(matches!(**stmt, Stmt::VariableDecl { .. }));
     }
 }

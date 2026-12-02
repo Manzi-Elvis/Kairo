@@ -69,6 +69,8 @@ pub enum TypeError {
     },
     NonExhaustiveMatch(String),
     NotResultShaped(String),
+    /// An error together with the source location of its statement.
+    Located { file: String, line: usize, column: usize, error: Box<TypeError> },
 }
 
 /// Lexical scopes, innermost last. Lookups search innermost to outermost.
@@ -459,6 +461,24 @@ impl TypeChecker {
                             found: found.name(),
                             context: "return statement".to_string(),
                         });
+                    }
+                }
+            }
+
+            Stmt::Located { file, line, column, stmt } => {
+                let before = errors.len();
+                self.check_stmt(stmt, scope, return_type, errors);
+                // The innermost statement wins: errors already located by a
+                // nested statement keep their own position.
+                for e in errors[before..].iter_mut() {
+                    if !matches!(e, TypeError::Located { .. }) {
+                        let inner = std::mem::replace(e, TypeError::NoMainFunction);
+                        *e = TypeError::Located {
+                            file: file.clone(),
+                            line: *line,
+                            column: *column,
+                            error: Box::new(inner),
+                        };
                     }
                 }
             }
@@ -1620,5 +1640,21 @@ mod tests {
     fn catches_mixed_min_arguments() {
         let err = check("fn main() { x := min(1, 2.0) }").unwrap_err();
         assert!(err.iter().any(|e| matches!(e, TypeError::Mismatch { .. })));
+    }
+
+    #[test]
+    fn locates_errors_at_their_statement() {
+        let source = "fn main() {\n    x := 1\n    y := x + true\n}";
+        let tokens = Lexer::new(source).tokenize().unwrap();
+        let program = Parser::new(tokens).with_locations("m").parse_program().unwrap();
+        let errors = TypeChecker::new().check_program(&program).unwrap_err();
+        assert_eq!(errors.len(), 1);
+        match &errors[0] {
+            TypeError::Located { file, line, column, error } => {
+                assert_eq!((file.as_str(), *line, *column), ("m", 3, 5));
+                assert!(matches!(**error, TypeError::Mismatch { .. }));
+            }
+            other => panic!("expected a located error, got {other:?}"),
+        }
     }
 }

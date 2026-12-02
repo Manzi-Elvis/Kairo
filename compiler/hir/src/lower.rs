@@ -112,6 +112,7 @@ impl Lowerer {
             ast::Stmt::ForEach { var, iterable, body } => {
                 self.lower_for_each(var, iterable, body)
             }
+            ast::Stmt::Located { stmt, .. } => self.lower_stmt(stmt),
         }
     }
 
@@ -524,5 +525,13 @@ mod tests {
             panic!("expected VariableDecl");
         };
         assert_eq!(*value, HExpr::FloatLiteral(2.5));
+    }
+
+    #[test]
+    fn lowering_looks_through_located_statements() {
+        let tokens = Lexer::new("fn main() { x := 1 }").tokenize().unwrap();
+        let program = Parser::new(tokens).with_locations("m").parse_program().unwrap();
+        let hir = lower_program(&program);
+        assert!(matches!(hir.functions[0].body[0], HStmt::VariableDecl { .. }));
     }
 }
