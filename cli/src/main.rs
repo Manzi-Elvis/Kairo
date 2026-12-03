@@ -124,7 +124,11 @@ fn build_command(args: &[String]) -> ExitCode {
     }
 
     let mut clang = std::process::Command::new("clang");
-    clang.arg(&ll_path).arg(&runtime_path).arg("-o").arg(&exe_path);
+    clang
+        .arg(&ll_path)
+        .arg(&runtime_path)
+        .arg("-o")
+        .arg(&exe_path);
     if !cfg!(windows) {
         clang.arg("-lm");
     }
@@ -161,22 +165,32 @@ impl ModuleSource for FsModuleSource {
 
 fn compile(path: &str) -> Result<kairo_ast::Program, String> {
     let path_buf = std::path::Path::new(path);
+
     let dir = path_buf
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| std::path::Path::new("."))
         .to_path_buf();
+
     let entry_name = path_buf
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("main")
         .to_string();
 
-    let source = FsModuleSource { dir };
-    let program = load_program(&entry_name, &source).map_err(|e| report::render_load_error(&e))?;
+    // Keep source files available for diagnostic rendering.
+    let sources = report::Sources::new(dir.clone());
 
+    let source = FsModuleSource { dir };
+
+    // Load the program.
+    let program =
+        load_program(&entry_name, &source).map_err(|e| report::render_load_error(&e, &sources))?;
+
+    // Type-check the program.
     TypeChecker::new()
         .check_program(&program)
-        .map_err(|errors| report::render_type_errors(&errors))?;
+        .map_err(|errors| report::render_type_errors(&errors, &sources))?;
+
     Ok(program)
 }
