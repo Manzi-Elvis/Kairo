@@ -800,3 +800,16 @@ error: cannot apply `+` to Int and Float
   do not have a source location yet.
 - Declaration headers (`fn`, `struct`, `enum` lines) are not located yet.
 - `kairo build` explains unsupported native features and suggests `kairo run`.
+
+
+---
+
+# Kairo v0.32: command-line polish
+
+- `kairo file.kairo [args...]` runs a program; it is shorthand for
+  `kairo run file.kairo [args...]`.
+- `kairo --version` prints the version, and `kairo --help` lists the commands.
+- `kairo build` names its output `file.exe` on Windows and plain `file`
+  elsewhere, and explains how to install clang if it is missing.
+- Kairo is licensed under either the MIT license or the Apache License 2.0,
+  at your option.
