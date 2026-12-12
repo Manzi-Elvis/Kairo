@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "kairo"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-codegen",
@@ -19,15 +19,15 @@ dependencies = [
 
 [[package]]
 name = "kairo-ast"
-version = "0.1.0"
+version = "0.32.0-alpha"
 
 [[package]]
 name = "kairo-builtins"
-version = "0.1.0"
+version = "0.32.0-alpha"
 
 [[package]]
 name = "kairo-codegen"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-builtins",
@@ -38,11 +38,11 @@ dependencies = [
 
 [[package]]
 name = "kairo-diagnostics"
-version = "0.1.0"
+version = "0.32.0-alpha"
 
 [[package]]
 name = "kairo-hir"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-lexer",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-interpreter"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-builtins",
@@ -62,11 +62,11 @@ dependencies = [
 
 [[package]]
 name = "kairo-lexer"
-version = "0.1.0"
+version = "0.32.0-alpha"
 
 [[package]]
 name = "kairo-loader"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-lexer",
@@ -75,7 +75,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-parser"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-lexer",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-typecheck"
-version = "0.1.0"
+version = "0.32.0-alpha"
 dependencies = [
  "kairo-ast",
  "kairo-builtins",
