@@ -1,13 +1,19 @@
 use kairo_ast::{EnumDecl, FunctionDecl, Program, StructDecl};
-use kairo_lexer::Lexer;
-use kairo_parser::Parser;
+use kairo_lexer::{LexError, Lexer};
+use kairo_parser::{ParseError, Parser};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
     Io(String),
-    Lex(String),
-    Parse(String),
+    Lex {
+        module: String,
+        error: LexError,
+    },
+    Parse {
+        module: String,
+        error: ParseError,
+    },
     ModuleNameMismatch {
         file: String,
         declared: String,
@@ -87,11 +93,17 @@ fn load_module(
     let source_text = source.read_module(name)?;
     let tokens = Lexer::new(&source_text)
         .tokenize()
-        .map_err(|e| LoadError::Lex(format!("{:?}", e)))?;
+        .map_err(|error| LoadError::Lex {
+            module: name.to_string(),
+            error,
+        })?;
     let program = Parser::new(tokens)
+        .with_locations(name)
         .parse_program()
-        .map_err(|e| LoadError::Parse(format!("{:?}", e)))?;
-
+        .map_err(|error| LoadError::Parse {
+            module: name.to_string(),
+            error,
+        })?;
     if let Some(declared) = &program.module_name {
         if declared != name {
             return Err(LoadError::ModuleNameMismatch {
@@ -181,7 +193,9 @@ impl<'a> Checker<'a> {
     fn check_expr(&self, expr: &kairo_ast::Expr, current: &LoadedModule) -> Result<(), LoadError> {
         use kairo_ast::Expr::*;
         match expr {
-            StringLiteral(_) | IntLiteral(_) | BoolLiteral(_) | Identifier(_)| FloatLiteral(_) => Ok(()),
+            StringLiteral(_) | IntLiteral(_) | BoolLiteral(_) | Identifier(_) | FloatLiteral(_) => {
+                Ok(())
+            }
             Binary { left, right, .. } => {
                 self.check_expr(left, current)?;
                 self.check_expr(right, current)
@@ -276,7 +290,9 @@ impl<'a> Checker<'a> {
                 }
                 Ok(())
             }
-            ForRange { start, end, body, .. } => {
+            ForRange {
+                start, end, body, ..
+            } => {
                 self.check_expr(start, current)?;
                 self.check_expr(end, current)?;
                 for s in body {
@@ -291,6 +307,7 @@ impl<'a> Checker<'a> {
                 }
                 Ok(())
             }
+            Located { stmt, .. } => self.check_stmt(stmt, current),
         }
     }
 }
@@ -421,5 +438,13 @@ mod tests {
         ]);
         let err = load_program("main", &src).unwrap_err();
         assert!(matches!(err, LoadError::SymbolNotAccessible { .. }));
+    }
+
+    #[test]
+    fn keeps_structured_syntax_errors_with_module_name() {
+        let mut files = HashMap::new();
+        files.insert("main".to_string(), "fn main( {".to_string());
+        let err = load_program("main", &files).unwrap_err();
+        assert!(matches!(err, LoadError::Parse { ref module, .. } if module == "main"));
     }
 }

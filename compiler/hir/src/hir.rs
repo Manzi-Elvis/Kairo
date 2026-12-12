@@ -113,6 +113,6 @@ pub enum HExpr {
 
     Unary {
         op: UnaryOp,
-        operand: Box<HExpr> 
+        operand: Box<HExpr>,
     },
 }

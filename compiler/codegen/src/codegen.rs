@@ -28,9 +28,9 @@
 
 const DIV_MSG: &str = "division by zero";
 use kairo_ast::{BinaryOp, Param, UnaryOp};
+use kairo_builtins::{BType, Builtin};
 use kairo_hir::{HExpr, HFunctionDecl, HProgram, HStmt};
 use std::collections::{HashMap, HashSet};
-use kairo_builtins::{BType, Builtin};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CodegenError {
@@ -153,7 +153,7 @@ pub fn generate(program: &HProgram) -> Result<String, CodegenError> {
     out.push("declare void @exit(i32)".to_string());
     out.push("declare void @kairo_fatal(i8*)".to_string());
     out.push("declare void @kairo_set_args(i32, i8**)".to_string());
-    
+
     for s in &program.structs {
         let field_types: Vec<String> = struct_types[&s.name]
             .iter()
@@ -185,7 +185,7 @@ pub fn generate(program: &HProgram) -> Result<String, CodegenError> {
     }
 
     out.push("%__kairo_array = type { i64, i8* }".to_string());
-        
+
     out.push("declare i8* @kairo_int_to_string(i64)".to_string());
     out.push("declare i8* @kairo_bool_to_string(i32)".to_string());
     out.push("declare i8* @kairo_float_to_string(double)".to_string());
@@ -327,7 +327,10 @@ fn collect_in_expr(expr: &HExpr, found: &mut Vec<String>) {
                 found.push(s.clone());
             }
         }
-        HExpr::IntLiteral(_) | HExpr::BoolLiteral(_) | HExpr::Identifier(_) | HExpr::FloatLiteral(_) => {}
+        HExpr::IntLiteral(_)
+        | HExpr::BoolLiteral(_)
+        | HExpr::Identifier(_)
+        | HExpr::FloatLiteral(_) => {}
         HExpr::Binary { left, right, .. } => {
             collect_in_expr(left, found);
             collect_in_expr(right, found);
@@ -392,7 +395,12 @@ fn c_abi_type(b: BType) -> String {
 
 fn builtin_declaration(b: &Builtin) -> String {
     let params: Vec<String> = b.params.iter().map(|p| c_abi_type(*p)).collect();
-    format!("declare {} @{}({})", c_abi_type(b.ret), b.c_symbol, params.join(", "))
+    format!(
+        "declare {} @{}({})",
+        c_abi_type(b.ret),
+        b.c_symbol,
+        params.join(", ")
+    )
 }
 
 struct FnCodegen<'a> {
@@ -463,7 +471,11 @@ impl<'a> FnCodegen<'a> {
         }
 
         if b.ret == BType::Unit {
-            self.emit(format!("  call void @{}({})", b.c_symbol, arg_strs.join(", ")));
+            self.emit(format!(
+                "  call void @{}({})",
+                b.c_symbol,
+                arg_strs.join(", ")
+            ));
             return Ok(("0".to_string(), LType::Void));
         }
 
@@ -471,7 +483,11 @@ impl<'a> FnCodegen<'a> {
         let t = self.fresh_temp();
         if b.ret == BType::Bool {
             let raw = self.fresh_temp();
-            self.emit(format!("  {raw} = call i32 @{}({})", b.c_symbol, arg_strs.join(", ")));
+            self.emit(format!(
+                "  {raw} = call i32 @{}({})",
+                b.c_symbol,
+                arg_strs.join(", ")
+            ));
             self.emit(format!("  {t} = icmp ne i32 {raw}, 0"));
         } else {
             self.emit(format!(
@@ -501,12 +517,16 @@ impl<'a> FnCodegen<'a> {
                 let wide = self.fresh_temp();
                 self.emit(format!("  {wide} = zext i1 {val} to i32"));
                 let t = self.fresh_temp();
-                self.emit(format!("  {t} = call i8* @kairo_bool_to_string(i32 {wide})"));
+                self.emit(format!(
+                    "  {t} = call i8* @kairo_bool_to_string(i32 {wide})"
+                ));
                 Ok((t, LType::Str))
             }
             LType::Float => {
                 let t = self.fresh_temp();
-                self.emit(format!("  {t} = call i8* @kairo_float_to_string(double {val})"));
+                self.emit(format!(
+                    "  {t} = call i8* @kairo_float_to_string(double {val})"
+                ));
                 Ok((t, LType::Str))
             }
             LType::Str => Ok((val, LType::Str)),
@@ -570,7 +590,11 @@ impl<'a> FnCodegen<'a> {
         self.start_block(&ok_label);
     }
 
-    fn generate_function(&mut self, f: &HFunctionDecl, sig: &FnSig) -> Result<String, CodegenError> {
+    fn generate_function(
+        &mut self,
+        f: &HFunctionDecl,
+        sig: &FnSig,
+    ) -> Result<String, CodegenError> {
         if f.name == "kairo_main" && f.return_type.is_some() {
             return Err(CodegenError::UnsupportedFeature(
                 "native codegen requires fn main() to have no return type".to_string(),
@@ -587,8 +611,12 @@ impl<'a> FnCodegen<'a> {
         self.terminated = false;
         for (p, ty) in f.params.iter().zip(&sig.params) {
             let slot = self.declare_local(&p.name, ty);
-            self.lines
-                .push(format!("  store {} %arg_{}, {}* {slot}", ty.llvm(), p.name, ty.llvm()));
+            self.lines.push(format!(
+                "  store {} %arg_{}, {}* {slot}",
+                ty.llvm(),
+                p.name,
+                ty.llvm()
+            ));
         }
 
         self.gen_stmts(&f.body)?;
@@ -637,7 +665,11 @@ impl<'a> FnCodegen<'a> {
                 // reads the outer `x`.
                 let (val, ty) = self.gen_expr(value)?;
                 let slot = self.declare_local(name, &ty);
-                self.emit(format!("  store {} {val}, {}* {slot}", ty.llvm(), ty.llvm()));
+                self.emit(format!(
+                    "  store {} {val}, {}* {slot}",
+                    ty.llvm(),
+                    ty.llvm()
+                ));
                 Ok(())
             }
             HStmt::Assign { name, value } => {
@@ -645,7 +677,11 @@ impl<'a> FnCodegen<'a> {
                 let (slot, _) = self
                     .lookup(name)
                     .ok_or_else(|| CodegenError::UndefinedVariable(name.clone()))?;
-                self.emit(format!("  store {} {val}, {}* {slot}", ty.llvm(), ty.llvm()));
+                self.emit(format!(
+                    "  store {} {val}, {}* {slot}",
+                    ty.llvm(),
+                    ty.llvm()
+                ));
                 Ok(())
             }
             HStmt::IndexAssign { name, index, value } => {
@@ -689,21 +725,29 @@ impl<'a> FnCodegen<'a> {
                 ));
 
                 let (val, _) = self.gen_expr(value)?;
-                self.emit(format!("  store {elem_llvm} {val}, {elem_llvm}* {elem_ptr}"));
+                self.emit(format!(
+                    "  store {elem_llvm} {val}, {elem_llvm}* {elem_ptr}"
+                ));
                 Ok(())
             }
             HStmt::Expr(e) => {
                 self.gen_expr(e)?;
                 Ok(())
             }
-            HStmt::If { condition, then_branch, else_branch } => {
+            HStmt::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
                 let (cond_val, _) = self.gen_expr(condition)?;
                 let idx = self.fresh_idx();
                 let then_label = format!("then{idx}");
                 let else_label = format!("else{idx}");
                 let merge_label = format!("merge{idx}");
 
-                self.emit(format!("  br i1 {cond_val}, label %{then_label}, label %{else_label}"));
+                self.emit(format!(
+                    "  br i1 {cond_val}, label %{then_label}, label %{else_label}"
+                ));
 
                 self.start_block(&then_label);
                 self.push_scope();
@@ -1447,7 +1491,9 @@ impl<'a> FnCodegen<'a> {
                 }
                 LType::Float => {
                     let s = self.fresh_temp();
-                    self.emit(format!("  {s} = call i8* @kairo_float_to_string(double {val})"));
+                    self.emit(format!(
+                        "  {s} = call i8* @kairo_float_to_string(double {val})"
+                    ));
                     let fmt_ptr = self.fresh_temp();
                     self.emit(format!(
                         "  {fmt_ptr} = getelementptr [4 x i8], [4 x i8]* @.str_fmt, i32 0, i32 0"
@@ -1620,7 +1666,8 @@ impl<'a> FnCodegen<'a> {
     fn declare_local(&mut self, name: &str, ty: &LType) -> String {
         self.slot_counter += 1;
         let slot = format!("%{}.{}", name, self.slot_counter);
-        self.allocas.push(format!("  {slot} = alloca {}", ty.llvm()));
+        self.allocas
+            .push(format!("  {slot} = alloca {}", ty.llvm()));
         if let Some(scope) = self.scopes.last_mut() {
             scope.insert(name.to_string(), (slot.clone(), ty.clone()));
         }
@@ -1639,7 +1686,8 @@ impl<'a> FnCodegen<'a> {
     fn temp_slot(&mut self, ty: &LType) -> String {
         self.slot_counter += 1;
         let slot = format!("%tmp.{}", self.slot_counter);
-        self.allocas.push(format!("  {slot} = alloca {}", ty.llvm()));
+        self.allocas
+            .push(format!("  {slot} = alloca {}", ty.llvm()));
         slot
     }
 
@@ -1678,9 +1726,13 @@ impl<'a> FnCodegen<'a> {
         let rhs_label = format!("logrhs{idx}");
         let end_label = format!("logend{idx}");
         if op == BinaryOp::And {
-            self.emit(format!("  br i1 {l}, label %{rhs_label}, label %{end_label}"));
+            self.emit(format!(
+                "  br i1 {l}, label %{rhs_label}, label %{end_label}"
+            ));
         } else {
-            self.emit(format!("  br i1 {l}, label %{end_label}, label %{rhs_label}"));
+            self.emit(format!(
+                "  br i1 {l}, label %{end_label}, label %{rhs_label}"
+            ));
         }
 
         self.start_block(&rhs_label);
@@ -1892,7 +1944,8 @@ mod tests {
 
     #[test]
     fn generates_stdlib_calls() {
-        let source = "fn main() { n := toInt(\"7\")\nprint(isInt(\"x\"))\nprint(toString(n) + \"!\") }";
+        let source =
+            "fn main() { n := toInt(\"7\")\nprint(isInt(\"x\"))\nprint(toString(n) + \"!\") }";
         let ir = gen_source(source).unwrap();
         assert!(ir.contains("call i64 @kairo_to_int"));
         assert!(ir.contains("call i32 @kairo_is_int"));
@@ -1951,7 +2004,8 @@ mod tests {
 
     #[test]
     fn generates_float_printing_and_conversions() {
-        let source = "fn main() { x := toFloat(3)\nprint(x)\nprint(toInt(x))\nprint(toFloat(\"2.5\")) }";
+        let source =
+            "fn main() { x := toFloat(3)\nprint(x)\nprint(toInt(x))\nprint(toFloat(\"2.5\")) }";
         let ir = gen_source(source).unwrap();
         assert!(ir.contains("call double @kairo_int_to_float(i64"));
         assert!(ir.contains("call i64 @kairo_float_to_int(double"));
