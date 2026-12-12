@@ -1194,3 +1194,9 @@ Still being forged.**
 <sub>Â© MANZI RURANGIRWA Elvis Â· Kairo Programming Language</sub>
 
 </div>
+
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
