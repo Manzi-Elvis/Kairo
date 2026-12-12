@@ -70,7 +70,12 @@ pub enum TypeError {
     NonExhaustiveMatch(String),
     NotResultShaped(String),
     /// An error together with the source location of its statement.
-    Located { file: String, line: usize, column: usize, error: Box<TypeError> },
+    Located {
+        file: String,
+        line: usize,
+        column: usize,
+        error: Box<TypeError>,
+    },
 }
 
 /// Lexical scopes, innermost last. Lookups search innermost to outermost.
@@ -80,7 +85,9 @@ struct Scopes {
 
 impl Scopes {
     fn new() -> Self {
-        Self { frames: vec![HashMap::new()] }
+        Self {
+            frames: vec![HashMap::new()],
+        }
     }
     fn push(&mut self) {
         self.frames.push(HashMap::new());
@@ -368,7 +375,11 @@ impl TypeChecker {
                 self.eval_expr_type(expr, scope, errors);
             }
 
-            Stmt::If { condition, then_branch, else_branch } => {
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
                 self.check_condition(condition, scope, errors);
                 scope.push();
                 for s in then_branch {
@@ -391,7 +402,12 @@ impl TypeChecker {
                 }
                 scope.pop();
             }
-            Stmt::ForRange { var, start, end, body } => {
+            Stmt::ForRange {
+                var,
+                start,
+                end,
+                body,
+            } => {
                 for (label, bound) in [("start", start), ("end", end)] {
                     if let Some(t) = self.eval_expr_type(bound, scope, errors) {
                         if t != Type::Int {
@@ -410,7 +426,11 @@ impl TypeChecker {
                 }
                 scope.pop();
             }
-            Stmt::ForEach { var, iterable, body } => {
+            Stmt::ForEach {
+                var,
+                iterable,
+                body,
+            } => {
                 let element = match self.eval_expr_type(iterable, scope, errors) {
                     Some(Type::Array(inner)) => Some(*inner),
                     Some(other) => {
@@ -465,7 +485,12 @@ impl TypeChecker {
                 }
             }
 
-            Stmt::Located { file, line, column, stmt } => {
+            Stmt::Located {
+                file,
+                line,
+                column,
+                stmt,
+            } => {
                 let before = errors.len();
                 self.check_stmt(stmt, scope, return_type, errors);
                 // The innermost statement wins: errors already located by a
@@ -625,12 +650,7 @@ impl TypeChecker {
         }
     }
 
-    fn check_condition(
-        &self,
-        condition: &Expr,
-        scope: &Scopes,
-        errors: &mut Vec<TypeError>,
-    ) {
+    fn check_condition(&self, condition: &Expr, scope: &Scopes, errors: &mut Vec<TypeError>) {
         if let Some(t) = self.eval_expr_type(condition, scope, errors) {
             if t != Type::Bool {
                 errors.push(TypeError::Mismatch {
@@ -1066,12 +1086,7 @@ impl TypeChecker {
         Some(Type::Enum(enum_name.to_string()))
     }
 
-    fn check_try(
-        &self,
-        inner: &Expr,
-        scope: &Scopes,
-        errors: &mut Vec<TypeError>,
-    ) -> Option<Type> {
+    fn check_try(&self, inner: &Expr, scope: &Scopes, errors: &mut Vec<TypeError>) -> Option<Type> {
         let inner_type = self.eval_expr_type(inner, scope, errors)?;
         let Type::Enum(enum_name) = &inner_type else {
             errors.push(TypeError::NotResultShaped(format!(
@@ -1139,8 +1154,10 @@ impl TypeChecker {
         scope: &Scopes,
         errors: &mut Vec<TypeError>,
     ) -> Option<Type> {
-        let found: Vec<Option<Type>> =
-            args.iter().map(|a| self.eval_expr_type(a, scope, errors)).collect();
+        let found: Vec<Option<Type>> = args
+            .iter()
+            .map(|a| self.eval_expr_type(a, scope, errors))
+            .collect();
         let candidates: Vec<&Builtin> = kairo_builtins::candidates(name).collect();
 
         // One signature: report precise per-argument errors.
@@ -1181,7 +1198,11 @@ impl TypeChecker {
         }
         errors.push(TypeError::Mismatch {
             expected: describe_overloads(name, &candidates),
-            found: types.iter().map(|t| t.name()).collect::<Vec<_>>().join(", "),
+            found: types
+                .iter()
+                .map(|t| t.name())
+                .collect::<Vec<_>>()
+                .join(", "),
             context: format!("call to `{}`", name),
         });
         None
@@ -1487,7 +1508,8 @@ mod tests {
 
     #[test]
     fn allows_declarations_inside_loop_bodies() {
-        let source = "fn main() {\n mut i := 0\n while i < 3 {\n y := i * 2\n print(y)\n i = i + 1\n }\n}";
+        let source =
+            "fn main() {\n mut i := 0\n while i < 3 {\n y := i * 2\n print(y)\n i = i + 1\n }\n}";
         assert_eq!(check(source), Ok(()));
     }
 
@@ -1551,7 +1573,7 @@ mod tests {
         assert!(err.contains(&TypeError::UndefinedVariable("i".to_string())));
     }
 
-        #[test]
+    #[test]
     fn passes_stdlib_calls() {
         let source = "fn main() {\n name := input()\n n := toInt(\"42\")\n ok := isInt(name)\n print(toString(n) + \"!\")\n print(len(name))\n print(ok)\n}";
         assert_eq!(check(source), Ok(()));
@@ -1572,11 +1594,12 @@ mod tests {
 
     #[test]
     fn user_function_shadows_stdlib_name() {
-        let source = "fn isInt(s: String) -> Bool { return true }\nfn main() { print(isInt(\"x\")) }";
+        let source =
+            "fn isInt(s: String) -> Bool { return true }\nfn main() { print(isInt(\"x\")) }";
         assert_eq!(check(source), Ok(()));
     }
 
-     #[test]
+    #[test]
     fn passes_string_function_calls() {
         let source = "fn main() {\n parts := split(\"a,b\", \",\")\n print(join(parts, \"-\"))\n print(substring(\"abc\", 0, 1))\n print(contains(trim(\" x \"), \"x\"))\n for p in parts { print(toUpper(p)) }\n}";
         assert_eq!(check(source), Ok(()));
@@ -1646,11 +1669,19 @@ mod tests {
     fn locates_errors_at_their_statement() {
         let source = "fn main() {\n    x := 1\n    y := x + true\n}";
         let tokens = Lexer::new(source).tokenize().unwrap();
-        let program = Parser::new(tokens).with_locations("m").parse_program().unwrap();
+        let program = Parser::new(tokens)
+            .with_locations("m")
+            .parse_program()
+            .unwrap();
         let errors = TypeChecker::new().check_program(&program).unwrap_err();
         assert_eq!(errors.len(), 1);
         match &errors[0] {
-            TypeError::Located { file, line, column, error } => {
+            TypeError::Located {
+                file,
+                line,
+                column,
+                error,
+            } => {
                 assert_eq!((file.as_str(), *line, *column), ("m", 3, 5));
                 assert!(matches!(**error, TypeError::Mismatch { .. }));
             }

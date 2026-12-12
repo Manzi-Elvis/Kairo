@@ -109,13 +109,27 @@ impl<'a> Interpreter<'a> {
 
     fn exec_stmt(&mut self, stmt: &HStmt) -> Result<ControlFlow, RuntimeError> {
         match stmt {
-            HStmt::VariableDecl { name, value, is_mutable } => {
-                if self.scopes.last().is_some_and(|scope| scope.contains_key(name)) {
+            HStmt::VariableDecl {
+                name,
+                value,
+                is_mutable,
+            } => {
+                if self
+                    .scopes
+                    .last()
+                    .is_some_and(|scope| scope.contains_key(name))
+                {
                     return Err(RuntimeError::AlreadyDeclared(name.clone()));
                 }
                 let v = self.eval_expr(value)?;
                 if let Some(scope) = self.scopes.last_mut() {
-                    scope.insert(name.clone(), Binding { value: v, is_mutable: *is_mutable });
+                    scope.insert(
+                        name.clone(),
+                        Binding {
+                            value: v,
+                            is_mutable: *is_mutable,
+                        },
+                    );
                 }
                 Ok(ControlFlow::Normal)
             }
@@ -608,7 +622,13 @@ impl<'a> Interpreter<'a> {
         }
         let mut frame = HashMap::new();
         for (param, value) in func.params.iter().zip(arg_values) {
-            frame.insert(param.name.clone(), Binding { value, is_mutable: false });
+            frame.insert(
+                param.name.clone(),
+                Binding {
+                    value,
+                    is_mutable: false,
+                },
+            );
         }
 
         let caller_scopes = std::mem::replace(&mut self.scopes, vec![frame]);
@@ -626,7 +646,10 @@ impl<'a> Interpreter<'a> {
     }
 
     fn lookup_mut(&mut self, name: &str) -> Option<&mut Binding> {
-        self.scopes.iter_mut().rev().find_map(|scope| scope.get_mut(name))
+        self.scopes
+            .iter_mut()
+            .rev()
+            .find_map(|scope| scope.get_mut(name))
     }
 
     /// `&&` and `||` short-circuit: the right operand is only evaluated
@@ -1157,7 +1180,8 @@ mod tests {
 
     #[test]
     fn user_function_shadows_stdlib_name() {
-        let source = "fn isInt(s: String) -> Bool { return false }\nfn main() { print(isInt(\"12\")) }";
+        let source =
+            "fn isInt(s: String) -> Bool { return false }\nfn main() { print(isInt(\"12\")) }";
         assert_eq!(run_and_capture(source).unwrap(), vec!["false".to_string()]);
     }
 
@@ -1178,7 +1202,16 @@ mod tests {
             }
         "#;
         let expected: Vec<String> = [
-            "world", "true", "2", "-1", "true", "[hi]", "KAIRO 1 abc", "a+b+c", "a|b||c", "4",
+            "world",
+            "true",
+            "2",
+            "-1",
+            "true",
+            "[hi]",
+            "KAIRO 1 abc",
+            "a+b+c",
+            "a|b||c",
+            "4",
         ]
         .iter()
         .map(|s| s.to_string())
@@ -1216,14 +1249,18 @@ mod tests {
         );
         assert_eq!(
             run_and_capture(&source).unwrap(),
-            vec!["one\ntwo\n".to_string(), "true".to_string(), "false".to_string()]
+            vec![
+                "one\ntwo\n".to_string(),
+                "true".to_string(),
+                "false".to_string()
+            ]
         );
     }
 
     #[test]
     fn reports_missing_file() {
-        let err =
-            run_and_capture("fn main() { x := readFile(\"/definitely/not/here.txt\") }").unwrap_err();
+        let err = run_and_capture("fn main() { x := readFile(\"/definitely/not/here.txt\") }")
+            .unwrap_err();
         assert!(matches!(err, RuntimeError::StdlibError(_)));
     }
 
@@ -1259,8 +1296,17 @@ mod tests {
             }
         "#;
         let expected: Vec<String> = [
-            "3.75", "2.5", "6", "-0.5", "0.333333333333333", "100", "0.3", "1e+21", "1e-05",
-            "true", "true",
+            "3.75",
+            "2.5",
+            "6",
+            "-0.5",
+            "0.333333333333333",
+            "100",
+            "0.3",
+            "1e+21",
+            "1e-05",
+            "true",
+            "true",
         ]
         .iter()
         .map(|s| s.to_string())
@@ -1283,17 +1329,19 @@ mod tests {
                 print(toString(2.0) + "!")
             }
         "#;
-        let expected: Vec<String> =
-            ["1.5", "7", "-7", "3.5", "true", "false", "false", "false", "2!"]
-                .iter()
-                .map(|s| s.to_string())
-                .collect();
+        let expected: Vec<String> = [
+            "1.5", "7", "-7", "3.5", "true", "false", "false", "false", "2!",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
         assert_eq!(run_and_capture(source).unwrap(), expected);
     }
 
     #[test]
     fn float_division_by_zero_is_infinity() {
-        let source = "fn main() { print(1.0 / 0.0)\nprint(-1.0 / 0.0)\nprint(0.0 / 0.0 == 0.0 / 0.0) }";
+        let source =
+            "fn main() { print(1.0 / 0.0)\nprint(-1.0 / 0.0)\nprint(0.0 / 0.0 == 0.0 / 0.0) }";
         assert_eq!(
             run_and_capture(source).unwrap(),
             vec!["inf".to_string(), "-inf".to_string(), "false".to_string()]
@@ -1359,8 +1407,24 @@ mod tests {
             }
         "#;
         let expected: Vec<String> = [
-            "4", "1024", "-2", "2", "3", "-3", "7", "2.5", "3", "9", "0.5", "1.5",
-            "1.4142135623731", "3.14159265358979", "3.14159265358979", "1", "0", "nan",
+            "4",
+            "1024",
+            "-2",
+            "2",
+            "3",
+            "-3",
+            "7",
+            "2.5",
+            "3",
+            "9",
+            "0.5",
+            "1.5",
+            "1.4142135623731",
+            "3.14159265358979",
+            "3.14159265358979",
+            "1",
+            "0",
+            "nan",
         ]
         .iter()
         .map(|s| s.to_string())

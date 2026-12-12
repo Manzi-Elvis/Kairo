@@ -310,12 +310,21 @@ impl Parser {
             self.expect(&TokenKind::LBrace, "{")?;
             let body = self.parse_block_stmts()?;
             self.expect(&TokenKind::RBrace, "}")?;
-            Ok(Stmt::ForRange { var, start: first, end, body })
+            Ok(Stmt::ForRange {
+                var,
+                start: first,
+                end,
+                body,
+            })
         } else {
             self.expect(&TokenKind::LBrace, "{")?;
             let body = self.parse_block_stmts()?;
             self.expect(&TokenKind::RBrace, "}")?;
-            Ok(Stmt::ForEach { var, iterable: first, body })
+            Ok(Stmt::ForEach {
+                var,
+                iterable: first,
+                body,
+            })
         }
     }
 
@@ -495,7 +504,11 @@ impl Parser {
         while self.check(&TokenKind::OrOr) {
             self.advance();
             let right = self.parse_and()?;
-            left = Expr::Binary { left: Box::new(left), op: BinaryOp::Or, right: Box::new(right) };
+            left = Expr::Binary {
+                left: Box::new(left),
+                op: BinaryOp::Or,
+                right: Box::new(right),
+            };
         }
         Ok(left)
     }
@@ -505,7 +518,11 @@ impl Parser {
         while self.check(&TokenKind::AndAnd) {
             self.advance();
             let right = self.parse_equality()?;
-            left = Expr::Binary { left: Box::new(left), op: BinaryOp::And, right: Box::new(right) };
+            left = Expr::Binary {
+                left: Box::new(left),
+                op: BinaryOp::And,
+                right: Box::new(right),
+            };
         }
         Ok(left)
     }
@@ -580,7 +597,11 @@ impl Parser {
             };
             self.advance();
             let right = self.parse_unary()?;
-            left = Expr::Binary { left: Box::new(left), op, right: Box::new(right) };
+            left = Expr::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            };
         }
         Ok(left)
     }
@@ -593,7 +614,10 @@ impl Parser {
         };
         self.advance();
         let operand = self.parse_unary()?;
-        Ok(Expr::Unary { op, operand: Box::new(operand) })
+        Ok(Expr::Unary {
+            op,
+            operand: Box::new(operand),
+        })
     }
 
     /// Applies postfix field access (`.field`, chainable) on top of
@@ -1454,7 +1478,12 @@ mod tests {
     #[test]
     fn parses_for_each_loop() {
         let program = parse("fn main() { for x in items { print(x) } }").unwrap();
-        let Stmt::ForEach { var, iterable, body } = &program.functions[0].body[0] else {
+        let Stmt::ForEach {
+            var,
+            iterable,
+            body,
+        } = &program.functions[0].body[0]
+        else {
             panic!("expected ForEach");
         };
         assert_eq!(var, "x");
@@ -1482,10 +1511,22 @@ mod tests {
     fn locations_are_opt_in() {
         let tokens = Lexer::new("fn main() {\n    x := 1\n}").tokenize().unwrap();
         let plain = Parser::new(tokens.clone()).parse_program().unwrap();
-        assert!(matches!(plain.functions[0].body[0], Stmt::VariableDecl { .. }));
+        assert!(matches!(
+            plain.functions[0].body[0],
+            Stmt::VariableDecl { .. }
+        ));
 
-        let located = Parser::new(tokens).with_locations("m").parse_program().unwrap();
-        let Stmt::Located { file, line, column, stmt } = &located.functions[0].body[0] else {
+        let located = Parser::new(tokens)
+            .with_locations("m")
+            .parse_program()
+            .unwrap();
+        let Stmt::Located {
+            file,
+            line,
+            column,
+            stmt,
+        } = &located.functions[0].body[0]
+        else {
             panic!("expected Located");
         };
         assert_eq!((file.as_str(), *line, *column), ("m", 2, 5));

@@ -113,12 +113,26 @@ pub enum Stmt {
     /// `return <expr>` or bare `return`
     Return(Option<Expr>),
     /// `for <var> in <start>..<end> { ... }` (end is exclusive)
-    ForRange { var: String, start: Expr, end: Expr, body: Vec<Stmt> },
+    ForRange {
+        var: String,
+        start: Expr,
+        end: Expr,
+        body: Vec<Stmt>,
+    },
     /// `for <var> in <array> { ... }`
-    ForEach { var: String, iterable: Expr, body: Vec<Stmt> },
+    ForEach {
+        var: String,
+        iterable: Expr,
+        body: Vec<Stmt>,
+    },
     /// A statement with its source location. Only produced by
     /// `Parser::with_locations`, and only used for error messages.
-    Located { file: String, line: usize, column: usize, stmt: Box<Stmt> },
+    Located {
+        file: String,
+        line: usize,
+        column: usize,
+        stmt: Box<Stmt>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,7 +174,10 @@ pub enum Expr {
     },
     /// `<expr>?` — propagates Err early, unwraps Ok
     Try(Box<Expr>),
-    Unary { op: UnaryOp, operand: Box<Expr> },
+    Unary {
+        op: UnaryOp,
+        operand: Box<Expr>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

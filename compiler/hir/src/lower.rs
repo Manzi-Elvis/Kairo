@@ -106,12 +106,17 @@ impl Lowerer {
                 vec![HStmt::Return(expr.as_ref().map(|e| self.lower_expr(e)))]
             }
             ast::Stmt::Match { scrutinee, arms } => self.lower_match(scrutinee, arms),
-            ast::Stmt::ForRange { var, start, end, body } => {
-                self.lower_for_range(var, start, end, body)
-            }
-            ast::Stmt::ForEach { var, iterable, body } => {
-                self.lower_for_each(var, iterable, body)
-            }
+            ast::Stmt::ForRange {
+                var,
+                start,
+                end,
+                body,
+            } => self.lower_for_range(var, start, end, body),
+            ast::Stmt::ForEach {
+                var,
+                iterable,
+                body,
+            } => self.lower_for_each(var, iterable, body),
             ast::Stmt::Located { stmt, .. } => self.lower_stmt(stmt),
         }
     }
@@ -489,7 +494,7 @@ mod tests {
         };
         assert!(matches!(value, HExpr::Try(_)));
     }
-    
+
     #[test]
     fn lowers_unary_expression() {
         let hir = lower_source("fn main() { x := -5 }");
@@ -504,7 +509,10 @@ mod tests {
         let hir = lower_source("fn main() { for i in 0..3 { print(i) } }");
         let body = &hir.functions[0].body;
         assert_eq!(body.len(), 3); // index decl, end decl, while
-        let HStmt::While { body: loop_body, .. } = &body[2] else {
+        let HStmt::While {
+            body: loop_body, ..
+        } = &body[2]
+        else {
             panic!("expected While");
         };
         assert_eq!(loop_body.len(), 3); // loop var, user body, increment
@@ -530,8 +538,14 @@ mod tests {
     #[test]
     fn lowering_looks_through_located_statements() {
         let tokens = Lexer::new("fn main() { x := 1 }").tokenize().unwrap();
-        let program = Parser::new(tokens).with_locations("m").parse_program().unwrap();
+        let program = Parser::new(tokens)
+            .with_locations("m")
+            .parse_program()
+            .unwrap();
         let hir = lower_program(&program);
-        assert!(matches!(hir.functions[0].body[0], HStmt::VariableDecl { .. }));
+        assert!(matches!(
+            hir.functions[0].body[0],
+            HStmt::VariableDecl { .. }
+        ));
     }
 }

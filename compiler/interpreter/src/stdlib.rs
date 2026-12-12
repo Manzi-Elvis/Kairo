@@ -11,7 +11,9 @@ pub fn call(name: &str, args: Vec<Value>, program_args: &[String]) -> Result<Val
         ("input", []) => Ok(Value::String(read_line())),
         ("toInt", [Value::String(s)]) => match s.parse::<i64>() {
             Ok(n) => Ok(Value::Int(n)),
-            Err(_) => Err(RuntimeError::StdlibError(format!("invalid integer: \"{s}\""))),
+            Err(_) => Err(RuntimeError::StdlibError(format!(
+                "invalid integer: \"{s}\""
+            ))),
         },
         ("isInt", [Value::String(s)]) => Ok(Value::Bool(s.parse::<i64>().is_ok())),
         ("substring", [Value::String(s), Value::Int(start), Value::Int(end)]) => {
@@ -23,9 +25,11 @@ pub fn call(name: &str, args: Vec<Value>, program_args: &[String]) -> Result<Val
                 return Err(RuntimeError::IndexOutOfBounds(*end));
             }
             let bytes = &s.as_bytes()[*start as usize..*end as usize];
-            String::from_utf8(bytes.to_vec()).map(Value::String).map_err(|_| {
-                RuntimeError::StdlibError("substring splits a multi-byte character".to_string())
-            })
+            String::from_utf8(bytes.to_vec())
+                .map(Value::String)
+                .map_err(|_| {
+                    RuntimeError::StdlibError("substring splits a multi-byte character".to_string())
+                })
         }
         ("contains", [Value::String(s), Value::String(part)]) => {
             Ok(Value::Bool(s.contains(part.as_str())))
@@ -44,16 +48,22 @@ pub fn call(name: &str, args: Vec<Value>, program_args: &[String]) -> Result<Val
         ("toLower", [Value::String(s)]) => Ok(Value::String(s.to_ascii_lowercase())),
         ("replace", [Value::String(s), Value::String(from), Value::String(to)]) => {
             if from.is_empty() {
-                return Err(RuntimeError::StdlibError("replace: empty search string".to_string()));
+                return Err(RuntimeError::StdlibError(
+                    "replace: empty search string".to_string(),
+                ));
             }
             Ok(Value::String(s.replace(from.as_str(), to.as_str())))
         }
         ("split", [Value::String(s), Value::String(sep)]) => {
             if sep.is_empty() {
-                return Err(RuntimeError::StdlibError("split: empty separator".to_string()));
+                return Err(RuntimeError::StdlibError(
+                    "split: empty separator".to_string(),
+                ));
             }
             Ok(Value::Array(
-                s.split(sep.as_str()).map(|p| Value::String(p.to_string())).collect(),
+                s.split(sep.as_str())
+                    .map(|p| Value::String(p.to_string()))
+                    .collect(),
             ))
         }
         ("join", [Value::Array(items), Value::String(sep)]) => {
@@ -79,35 +89,36 @@ pub fn call(name: &str, args: Vec<Value>, program_args: &[String]) -> Result<Val
                     "file contains a NUL byte: {path}"
                 )));
             }
-            String::from_utf8(bytes).map(Value::String).map_err(|_| {
-                RuntimeError::StdlibError(format!("file is not valid UTF-8: {path}"))
-            })
+            String::from_utf8(bytes)
+                .map(Value::String)
+                .map_err(|_| RuntimeError::StdlibError(format!("file is not valid UTF-8: {path}")))
         }
         ("writeFile", [Value::String(path), Value::String(text)]) => std::fs::write(path, text)
             .map(|_| Value::Unit)
             .map_err(|_| RuntimeError::StdlibError(format!("cannot write file: {path}"))),
-        ("appendFile", [Value::String(path), Value::String(text)]) => {
-            std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .and_then(|mut f| f.write_all(text.as_bytes()))
-                .map(|_| Value::Unit)
-                .map_err(|_| RuntimeError::StdlibError(format!("cannot write file: {path}")))
-        }
-        ("fileExists", [Value::String(path)]) => {
-            Ok(Value::Bool(std::fs::File::open(path).is_ok()))
-        }
+        ("appendFile", [Value::String(path), Value::String(text)]) => std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .and_then(|mut f| f.write_all(text.as_bytes()))
+            .map(|_| Value::Unit)
+            .map_err(|_| RuntimeError::StdlibError(format!("cannot write file: {path}"))),
+        ("fileExists", [Value::String(path)]) => Ok(Value::Bool(std::fs::File::open(path).is_ok())),
         ("deleteFile", [Value::String(path)]) => std::fs::remove_file(path)
             .map(|_| Value::Unit)
             .map_err(|_| RuntimeError::StdlibError(format!("cannot delete file: {path}"))),
         ("args", []) => Ok(Value::Array(
-            program_args.iter().map(|a| Value::String(a.clone())).collect(),
+            program_args
+                .iter()
+                .map(|a| Value::String(a.clone()))
+                .collect(),
         )),
         ("exit", [Value::Int(code)]) => Err(RuntimeError::Exit(*code as i32)),
         ("toInt", [Value::Float(x)]) => {
             if x.is_nan() || *x >= 9223372036854775808.0 || *x < -9223372036854775808.0 {
-                Err(RuntimeError::StdlibError("cannot convert Float to Int".to_string()))
+                Err(RuntimeError::StdlibError(
+                    "cannot convert Float to Int".to_string(),
+                ))
             } else {
                 Ok(Value::Int(*x as i64))
             }
@@ -143,7 +154,9 @@ pub fn call(name: &str, args: Vec<Value>, program_args: &[String]) -> Result<Val
         ("log", [Value::Float(x)]) => Ok(Value::Float(x.ln())),
         ("atan2", [Value::Float(y), Value::Float(x)]) => Ok(Value::Float(y.atan2(*x))),
         ("pi", []) => Ok(Value::Float(std::f64::consts::PI)),
-        _ => Err(RuntimeError::TypeError(format!("bad arguments to `{name}`"))),
+        _ => Err(RuntimeError::TypeError(format!(
+            "bad arguments to `{name}`"
+        ))),
     }
 }
 
