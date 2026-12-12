@@ -188,28 +188,17 @@ fn lex_diagnostic(e: &LexError) -> (Diagnostic, Pos) {
 
 fn parse_diagnostic(e: &ParseError) -> (Diagnostic, Option<Pos>) {
     match e {
-        ParseError::UnexpectedToken {
-            expected,
-            found,
-            span,
-        } => (
+        ParseError::UnexpectedToken { expected, found, span } => (
             Diagnostic::error(format!(
                 "expected {}, found {}",
                 quote(expected),
                 describe_token(found)
             )),
-            Some((
-                span.line,
-                span.column,
-                Some(span.end.saturating_sub(span.start).max(1)),
-            )),
+            Some((span.line, span.column, Some(span.end.saturating_sub(span.start).max(1)))),
         ),
         ParseError::UnexpectedEof { expected } => (
-            Diagnostic::error(format!(
-                "unexpected end of file: expected {}",
-                quote(expected)
-            ))
-            .with_help("a `{`, `(` or `[` is probably never closed"),
+            Diagnostic::error(format!("unexpected end of file: expected {}", quote(expected)))
+                .with_help("a `{`, `(` or `[` is probably never closed"),
             None,
         ),
     }
@@ -245,11 +234,7 @@ pub fn runtime_message(e: &RuntimeError) -> String {
     match e {
         RuntimeError::UndefinedVariable(n) => format!("undefined variable `{n}`"),
         RuntimeError::UndefinedFunction(n) => format!("undefined function `{n}`"),
-        RuntimeError::WrongArgCount {
-            callee,
-            expected,
-            found,
-        } => format!(
+        RuntimeError::WrongArgCount { callee, expected, found } => format!(
             "`{callee}` expects {} but {found} {} given",
             count(*expected, "argument"),
             if *found == 1 { "was" } else { "were" }
@@ -283,17 +268,8 @@ pub fn render_type_errors(errors: &[TypeError], sources: &Sources) -> String {
     let mut parts = Vec::new();
     for e in errors {
         match e {
-            TypeError::Located {
-                file,
-                line,
-                column,
-                error,
-            } => {
-                let d = place(
-                    type_diagnostic(error),
-                    sources.path(file),
-                    (*line, *column, None),
-                );
+            TypeError::Located { file, line, column, error } => {
+                let d = place(type_diagnostic(error), sources.path(file), (*line, *column, None));
                 parts.push(render(&d, sources.text(file).as_deref()));
             }
             other => parts.push(render(&type_diagnostic(other), None)),
@@ -333,10 +309,10 @@ pub fn render_runtime(e: &RuntimeError) -> String {
 pub fn render_codegen(e: &CodegenError) -> String {
     let help = "`kairo run` executes the whole language without native compilation";
     let d = match e {
-        CodegenError::UnsupportedType(t) => Diagnostic::error(format!(
-            "native compilation does not support the type `{t}` yet"
-        ))
-        .with_help(help),
+        CodegenError::UnsupportedType(t) => {
+            Diagnostic::error(format!("native compilation does not support the type `{t}` yet"))
+                .with_help(help)
+        }
         CodegenError::UnsupportedFeature(f) => {
             Diagnostic::error(format!("native compilation does not support this yet: {f}"))
                 .with_help(help)
@@ -410,11 +386,7 @@ mod tests {
 
     #[test]
     fn argument_count_message_is_grammatical() {
-        let e = TypeError::WrongArgCount {
-            callee: "f".to_string(),
-            expected: 1,
-            found: 2,
-        };
+        let e = TypeError::WrongArgCount { callee: "f".to_string(), expected: 1, found: 2 };
         assert_eq!(
             render(&type_diagnostic(&e), None),
             "error: `f` expects 1 argument but 2 were given"
@@ -423,10 +395,8 @@ mod tests {
 
     #[test]
     fn summary_counts_errors() {
-        let errors = vec![
-            TypeError::NoMainFunction,
-            TypeError::UndefinedFunction("g".to_string()),
-        ];
+        let errors =
+            vec![TypeError::NoMainFunction, TypeError::UndefinedFunction("g".to_string())];
         assert!(render_type_errors(&errors, &here())
             .ends_with("error: aborting due to 2 previous errors"));
         assert!(render_type_errors(&errors[..1], &here())
@@ -450,11 +420,8 @@ mod tests {
 
     #[test]
     fn lex_errors_carry_positions() {
-        let (d, pos) = lex_diagnostic(&LexError::UnrecognizedChar {
-            ch: '@',
-            line: 3,
-            column: 7,
-        });
+        let (d, pos) =
+            lex_diagnostic(&LexError::UnrecognizedChar { ch: '@', line: 3, column: 7 });
         assert_eq!(d.message, "unexpected character `@`");
         assert_eq!(pos, (3, 7, Some(1)));
     }
@@ -462,9 +429,7 @@ mod tests {
     #[test]
     fn parse_errors_point_at_the_found_token() {
         let tokens = kairo_lexer::Lexer::new("fn main( {").tokenize().unwrap();
-        let err = kairo_parser::Parser::new(tokens)
-            .parse_program()
-            .unwrap_err();
+        let err = kairo_parser::Parser::new(tokens).parse_program().unwrap_err();
         let (d, pos) = parse_diagnostic(&err);
         assert!(d.message.starts_with("expected"));
         assert!(pos.is_some());
@@ -472,10 +437,7 @@ mod tests {
 
     #[test]
     fn runtime_errors_read_naturally() {
-        assert_eq!(
-            render_runtime(&RuntimeError::DivisionByZero),
-            "error: division by zero"
-        );
+        assert_eq!(render_runtime(&RuntimeError::DivisionByZero), "error: division by zero");
         assert_eq!(
             render_runtime(&RuntimeError::IndexOutOfBounds(7)),
             "error: index out of bounds (index 7)"
