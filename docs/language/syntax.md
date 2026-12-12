@@ -774,3 +774,29 @@ A function you define yourself with one of these names takes precedence
 over the standard-library one, so existing programs keep working.
 Native programs call the platform's C math library, as the interpreter
 does. On Linux and macOS, `kairo build` links it with `-lm`.
+
+
+---
+
+# Kairo v0.31: readable errors
+
+Compile errors now show where they happened:
+
+```
+error: cannot apply `+` to Int and Float
+ --> examples/demo.kairo:2:5
+  |
+2 |     x := 1 + 2.5
+  |     ^^^^^^^^^^^^
+  = help: Int and Float do not mix; convert one side with `toFloat(...)` or `toInt(...)`
+```
+
+- **Syntax and lexical errors** point at the offending token.
+- **Type errors** point at the statement they occurred in. Errors in imported
+  modules show that module's file.
+- All type errors are listed, followed by `error: aborting due to N previous errors`.
+- **Runtime errors** (division by zero, index out of bounds, failed
+  standard-library calls) are printed as `error: <message>` on stderr. They
+  do not have a source location yet.
+- Declaration headers (`fn`, `struct`, `enum` lines) are not located yet.
+- `kairo build` explains unsupported native features and suggests `kairo run`.
