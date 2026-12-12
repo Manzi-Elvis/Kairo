@@ -15,12 +15,12 @@ pub enum LexError {
     InvalidEscape {
         ch: char,
         line: usize,
-        column: usize 
+        column: usize,
     },
     InvalidNumber {
         text: String,
-        line: usize, 
-        column: usize 
+        line: usize,
+        column: usize,
     },
 }
 
@@ -664,7 +664,10 @@ mod tests {
         let kinds = kinds(r#""a\nb\t\"q\"\\""#);
         assert_eq!(
             kinds,
-            vec![TokenKind::StringLiteral("a\nb\t\"q\"\\".into()), TokenKind::Eof]
+            vec![
+                TokenKind::StringLiteral("a\nb\t\"q\"\\".into()),
+                TokenKind::Eof
+            ]
         );
     }
 

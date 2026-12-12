@@ -5,6 +5,7 @@ use kairo_loader::{load_program, LoadError, ModuleSource};
 use kairo_typecheck::TypeChecker;
 use std::env;
 use std::process::ExitCode;
+mod report;
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
@@ -60,7 +61,7 @@ fn run_command(args: &[String]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(RuntimeError::Exit(code)) => ExitCode::from((code & 0xFF) as u8),
         Err(e) => {
-            eprintln!("runtime error: {e:?}");
+            eprintln!("{}", report::render_runtime(&e));
             ExitCode::FAILURE
         }
     }
@@ -102,11 +103,7 @@ fn build_command(args: &[String]) -> ExitCode {
     let ir = match generate(&hir_program) {
         Ok(ir) => ir,
         Err(e) => {
-            eprintln!("codegen error: {e:?}");
-            eprintln!(
-                "note: native compilation currently only supports the Int/Bool subset \
-                 (arithmetic, comparisons, functions, if/while, print) — see docs/language/syntax.md"
-            );
+            eprintln!("{}", report::render_codegen(&e));
             return ExitCode::FAILURE;
         }
     };
@@ -127,7 +124,11 @@ fn build_command(args: &[String]) -> ExitCode {
     }
 
     let mut clang = std::process::Command::new("clang");
-    clang.arg(&ll_path).arg(&runtime_path).arg("-o").arg(&exe_path);
+    clang
+        .arg(&ll_path)
+        .arg(&runtime_path)
+        .arg("-o")
+        .arg(&exe_path);
     if !cfg!(windows) {
         clang.arg("-lm");
     }
@@ -164,29 +165,32 @@ impl ModuleSource for FsModuleSource {
 
 fn compile(path: &str) -> Result<kairo_ast::Program, String> {
     let path_buf = std::path::Path::new(path);
+
     let dir = path_buf
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| std::path::Path::new("."))
         .to_path_buf();
+
     let entry_name = path_buf
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("main")
         .to_string();
 
-    let source = FsModuleSource { dir };
-    let program = load_program(&entry_name, &source).map_err(|e| format!("load error: {e:?}"))?;
+    // Keep source files available for diagnostic rendering.
+    let sources = report::Sources::new(dir.clone());
 
+    let source = FsModuleSource { dir };
+
+    // Load the program.
+    let program =
+        load_program(&entry_name, &source).map_err(|e| report::render_load_error(&e, &sources))?;
+
+    // Type-check the program.
     TypeChecker::new()
         .check_program(&program)
-        .map_err(|errors| {
-            errors
-                .iter()
-                .map(|e| format!("type error: {e:?}"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        })?;
+        .map_err(|errors| report::render_type_errors(&errors, &sources))?;
 
     Ok(program)
 }

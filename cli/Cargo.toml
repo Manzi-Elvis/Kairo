@@ -12,10 +12,11 @@ path = "src/main.rs"
 
 [dependencies]
 kairo-ast = { path = "../compiler/ast" }
-kairo-lexer = { path = "../compiler/lexer" }
-kairo-parser = { path = "../compiler/parser" }
 kairo-interpreter = { path = "../compiler/interpreter" }
 kairo-typecheck = { path = "../compiler/typecheck" }
 kairo-loader = { path = "../compiler/loader" }
 kairo-hir = { path = "../compiler/hir" }
 kairo-codegen = { path = "../compiler/codegen" }
+kairo-diagnostics = { path = "../compiler/diagnostics" }
+kairo-lexer = { path = "../compiler/lexer" }
+kairo-parser = { path = "../compiler/parser" }
