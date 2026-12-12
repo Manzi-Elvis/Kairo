@@ -1,4 +1,4 @@
-# Usage: .\scripts\release.ps1 -Branch feat/for-loops -Version 0.25.0-alpha -Message "for loops"
+# Usage: .\scripts\release.ps1 -Branch feat/x -Version 0.33.0-alpha -Message "what changed"
 param(
     [Parameter(Mandatory)] [string]$Branch,
     [Parameter(Mandatory)] [string]$Version,
@@ -21,8 +21,20 @@ foreach ($b in 'dev', 'main') {
     Run "git merge --ff-only origin/$b"
 }
 
-# Test the feature branch before anything is merged or pushed.
 Run "git checkout $Branch"
+
+# Keep the crate version in step with the release tag.
+$cargoPath = Join-Path $PWD 'Cargo.toml'
+$cargo = [System.IO.File]::ReadAllText($cargoPath)
+$bumped = [regex]::Replace($cargo, '(?m)^version = ".*"', "version = `"$Version`"", 1)
+if ($bumped -ne $cargo) {
+    [System.IO.File]::WriteAllText($cargoPath, $bumped, (New-Object System.Text.UTF8Encoding($false)))
+    Run "cargo build"
+    Run "git add Cargo.toml Cargo.lock"
+    Run "git commit -m `"chore: bump version to $Version`""
+}
+
+# Test the feature branch before anything is merged or pushed.
 Run "cargo test"
 Run ".\scripts\check-examples.ps1"
 

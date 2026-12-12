@@ -676,4 +676,35 @@ mod tests {
         let err = Lexer::new(r#""bad\q""#).tokenize().unwrap_err();
         assert!(matches!(err, LexError::InvalidEscape { ch: 'q', .. }));
     }
+
+    #[test]
+    fn tokenizes_float_literals() {
+        let kinds = kinds("3.14 0.5 2e3 1.5e-2 7");
+        assert_eq!(
+            kinds,
+            vec![
+                TokenKind::FloatLiteral("3.14".into()),
+                TokenKind::FloatLiteral("0.5".into()),
+                TokenKind::FloatLiteral("2e3".into()),
+                TokenKind::FloatLiteral("1.5e-2".into()),
+                TokenKind::IntLiteral(7),
+                TokenKind::Eof,
+            ]
+        );
+    }
+
+    #[test]
+    fn range_dots_are_not_float_dots() {
+        let kinds = kinds("0..3");
+        assert_eq!(
+            kinds,
+            vec![TokenKind::IntLiteral(0), TokenKind::DotDot, TokenKind::IntLiteral(3), TokenKind::Eof]
+        );
+    }
+
+    #[test]
+    fn rejects_integer_overflow() {
+        let err = Lexer::new("99999999999999999999").tokenize().unwrap_err();
+        assert!(matches!(err, LexError::InvalidNumber { .. }));
+    }
 }
