@@ -48,11 +48,15 @@ impl Diagnostic {
     }
 
     fn new(severity: Severity, message: impl Into<String>) -> Self {
-                Self { severity, message: message.into(), location: None, label: None, help: None, len: None }
+        Self { severity, message: message.into(), location: None, label: None, help: None, len: None }
     }
 
     pub fn at(mut self, file: impl Into<String>, line: usize, column: usize) -> Self {
-        self.location = Some(Location { file: file.into(), line, column });
+        self.location = Some(Location {
+            file: file.into(),
+            line,
+            column,
+        });
         self
     }
 
@@ -94,7 +98,10 @@ pub fn render(d: &Diagnostic, source: Option<&str>) -> String {
 
     let width = loc.line.to_string().len();
     let pad = " ".repeat(width);
-    out.push_str(&format!("\n{pad}--> {}:{}:{}", loc.file, loc.line, loc.column));
+    out.push_str(&format!(
+        "\n{pad}--> {}:{}:{}",
+        loc.file, loc.line, loc.column
+    ));
 
     let line_text = source.and_then(|s| s.lines().nth(loc.line.wrapping_sub(1)));
     match line_text {
@@ -108,7 +115,11 @@ pub fn render(d: &Diagnostic, source: Option<&str>) -> String {
 
             out.push_str(&format!("\n{pad} |"));
             out.push_str(&format!("\n{} | {}", loc.line, shown));
-            out.push_str(&format!("\n{pad} | {}{}", " ".repeat(start), "^".repeat(len)));
+            out.push_str(&format!(
+                "\n{pad} | {}{}",
+                " ".repeat(start),
+                "^".repeat(len)
+            ));
             if let Some(label) = &d.label {
                 out.push(' ');
                 out.push_str(label);
@@ -129,7 +140,10 @@ pub fn render(d: &Diagnostic, source: Option<&str>) -> String {
 
 /// Like `render`, reading the source text from `d.location.file` on disk.
 pub fn render_from_disk(d: &Diagnostic) -> String {
-    let source = d.location.as_ref().and_then(|l| std::fs::read_to_string(&l.file).ok());
+    let source = d
+        .location
+        .as_ref()
+        .and_then(|l| std::fs::read_to_string(&l.file).ok());
     render(d, source.as_deref())
 }
 
@@ -177,7 +191,9 @@ mod tests {
 
     #[test]
     fn without_source_falls_back_to_location_and_note() {
-        let d = Diagnostic::error("boom").at("t.kairo", 2, 5).with_label("details");
+        let d = Diagnostic::error("boom")
+            .at("t.kairo", 2, 5)
+            .with_label("details");
         assert_eq!(
             render(&d, None),
             lines(&["error: boom", " --> t.kairo:2:5", "  = note: details"])
@@ -199,7 +215,13 @@ mod tests {
         let d = Diagnostic::error("bad").at("f.kairo", 10, 1);
         assert_eq!(
             render(&d, Some(&src)),
-            lines(&["error: bad", "  --> f.kairo:10:1", "   |", "10 | x", "   | ^"])
+            lines(&[
+                "error: bad",
+                "  --> f.kairo:10:1",
+                "   |",
+                "10 | x",
+                "   | ^"
+            ])
         );
     }
 
@@ -224,13 +246,19 @@ mod tests {
 
     #[test]
     fn warning_prefix() {
-        assert_eq!(render(&Diagnostic::warning("careful"), None), "warning: careful");
+        assert_eq!(
+            render(&Diagnostic::warning("careful"), None),
+            "warning: careful"
+        );
     }
 
     #[test]
     fn out_of_range_line_has_no_snippet() {
         let d = Diagnostic::error("x").at("f", 99, 1);
-        assert_eq!(render(&d, Some("a\nb\n")), lines(&["error: x", "  --> f:99:1"]));
+        assert_eq!(
+            render(&d, Some("a\nb\n")),
+            lines(&["error: x", "  --> f:99:1"])
+        );
     }
 
     #[test]
