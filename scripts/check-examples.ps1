@@ -1,12 +1,18 @@
 # Runs every single-file example through the interpreter and through the
 # native compiler, and checks that both agree on stdout and exit code.
 # Runtime errors go to stderr in both backends, so they are not compared.
-$dirs = 'examples/native', 'examples/scoping', 'examples/operators', 'examples/iteration', 'examples/stdlib', 'examples/files', 'examples/floats'
+# Works in Windows PowerShell 5.1 and PowerShell 7 (Windows, Linux, macOS).
+$dirs = 'examples/native', 'examples/scoping', 'examples/operators', 'examples/iteration', 'examples/stdlib', 'examples/files', 'examples/floats', 'examples/tour'
+$onWindows = $env:OS -eq 'Windows_NT'
 $failures = 0
 
 foreach ($dir in $dirs) {
     foreach ($file in Get-ChildItem $dir -Filter *.kairo) {
-        $exe = [System.IO.Path]::ChangeExtension($file.FullName, 'exe')
+        if ($onWindows) {
+            $exe = $file.FullName -replace '\.kairo$', '.exe'
+        } else {
+            $exe = $file.FullName -replace '\.kairo$', ''
+        }
         Remove-Item $exe -ErrorAction SilentlyContinue
 
         $expected = @(cargo run -q -p kairo -- run $file.FullName 2>$null)

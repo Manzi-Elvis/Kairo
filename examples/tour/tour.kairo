@@ -1,0 +1,56 @@
+struct Point {
+    x: Float,
+    y: Float
+}
+
+enum Shape {
+    Circle(radius: Float),
+    Square(side: Float)
+}
+
+fn area(shape: Shape) -> Float {
+    match shape {
+        Shape::Circle(radius) => {
+            return pi() * radius * radius
+        }
+        Shape::Square(side) => {
+            return side * side
+        }
+    }
+    return 0.0
+}
+
+fn describe(n: Int) -> String {
+    if n % 15 == 0 {
+        return "FizzBuzz"
+    } else if n % 3 == 0 {
+        return "Fizz"
+    } else if n % 5 == 0 {
+        return "Buzz"
+    }
+    return toString(n)
+}
+
+fn main() {
+    // Variables are immutable unless declared with `mut`.
+    greeting := "Hello, Kairo!"
+    mut count := 0
+    print(greeting)
+
+    for i in 1..16 {
+        print(describe(i))
+        count = count + 1
+    }
+    print("printed " + toString(count) + " lines")
+
+    origin := Point { x: 0.0, y: 0.0 }
+    print(origin.x + origin.y)
+
+    shapes := [Shape::Circle(radius: 1.0), Shape::Square(side: 3.0)]
+    for shape in shapes {
+        print(area(shape))
+    }
+
+    words := split("the quick brown fox", " ")
+    print(toUpper(join(words, "-")))
+}
