@@ -87,13 +87,27 @@ I'm not trying to "kill" any language. I'm building something, learning somethin
 
 # Install
 
-> Prebuilt downloads and one-line installers are on the way. Until then, install with Cargo.
+**Windows (PowerShell):**
 
-You need [Rust](https://rustup.rs) installed. Then:
+```powershell
+irm https://raw.githubusercontent.com/Manzi-Elvis/Kairo/main/install.ps1 | iex
+```
+
+**Linux and macOS:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Manzi-Elvis/Kairo/main/install.sh | sh
+```
+
+Then open a new terminal and run `kairo --version`. Prefer to download by hand? Every
+[release](https://github.com/Manzi-Elvis/Kairo/releases) has archives for Windows, Linux and macOS
+(Apple silicon and Intel), plus checksums. To uninstall, delete the install folder
+(`%LOCALAPPDATA%\Kairo` on Windows, `~/.kairo` elsewhere).
+
+**With Cargo** (needs [Rust](https://rustup.rs)):
 
 ```bash
 cargo install --git https://github.com/Manzi-Elvis/Kairo kairo
-kairo --version
 ```
 
 Or build it yourself:
@@ -112,7 +126,6 @@ cargo build --release
 | Windows | `winget install LLVM.LLVM` (restart your terminal afterwards) |
 | macOS | `xcode-select --install` |
 | Linux | `sudo apt install clang` (or your distribution's equivalent) |
-
 # Quick start
 
 Create a file called `hello.kairo`:
@@ -290,7 +303,7 @@ Done:
 
 Next:
 
-- [ ] Continuous integration and prebuilt downloads for Windows, Linux and macOS
+- [x] Continuous integration and prebuilt downloads for Windows, Linux and macOS
 - [ ] Documentation website and tutorial
 - [ ] `kairo fmt` formatter and a REPL
 - [ ] Generics and a real `Result` type
